@@ -49,3 +49,33 @@ ok("88 constellations have stars",Object.keys(DATA.cons).length===88&&Object.key
 ok("planets sit on the right star",DATA.planets.some(p=>p[1]==="Proxima Cen b"&&S.name[p[0]]==="Proxima Centauri"));
 ok("every becomes link leads somewhere",Graph.query("SELECT ?a ?b WHERE { ?a os:becomes ?b }").rows.every(r=>Graph.CLASSES[r["?b"].slice(3)]));
 ok("no white dwarf is as bright as a normal star",brute(i=>S.stage[i]==="WhiteDwarf"&&S.abs[i]!==null&&S.abs[i]<8)===0);
+
+// planets, moons and systems
+const B=n=>[...Graph.bodies.values()].find(b=>b.name===n),dist=(a,b)=>Math.hypot(...a.map((v,i)=>v-b[i]));
+ok("every body has a host and an orbit",[...Graph.bodies.values()].every(b=>(Graph.index.has(b.host)||Graph.bodies.has(b.host))&&b.a>0&&b.days>0&&Number.isFinite(b.M)&&(b.e===null||b.e>=0&&b.e<1)),[...Graph.bodies.values()].filter(b=>!(b.a>0&&b.days>0)).map(b=>b.name).slice(0,5).join());
+ok("the Sun has 8 planets, 5 dwarf planets and 6 small bodies",["planet","dwarf planet","asteroid","comet"].map(k=>Graph.around.get(Graph.starIri[0]).filter(b=>b.kind===k).length).join()==="8,5,4,2");
+ok("Mars is where NASA JPL says it was on 30 December 2026",dist(System.place(B("Mars"),2461405),[-1.008663383,1.299399202,.05196242897])<.01,dist(System.place(B("Mars"),2461405),[-1.008663383,1.299399202,.05196242897]).toFixed(4)+" of an Earth-Sun distance away");
+{const r=[];for(let d=0;d<365;d++)r.push([Math.hypot(...System.place(B("Earth"),2461041.5+d)),d]);r.sort((a,b)=>a[0]-b[0]);ok("Earth is closest to the Sun in early January",r[0][1]<8&&Math.abs(r[0][0]-.9833)<.001,r[0].join(" day "))}
+ok("orbit time and distance fit Kepler's law",Graph.around.get(Graph.starIri[0]).every(b=>Math.abs((b.days/365.25)**2/b.a**3-1)<.01));
+ok("Jupiter's large moons fit Kepler's law",["Io","Europa","Ganymede","Callisto"].every(n=>Math.abs(B(n).days**2/B(n).a**3/(B("Io").days**2/B("Io").a**3)-1)<.01));
+{const z=Graph.zone(0);ok("the Sun's liquid water zone holds Earth and not Venus",z[0]>.9&&z[0]<1&&z[1]>1.6&&z[1]<1.75&&B("Earth").temperate&&!B("Venus").temperate,z.map(v=>v.toFixed(2)).join(" to "))}
+ok("sizes fall in the right groups",[["Earth","RockyPlanet"],["Neptune","NeptuneSize"],["Uranus","NeptuneSize"],["Saturn","GiantPlanet"],["Mercury","RockyPlanet"]].every(([n,t])=>B(n).size===t));
+const askB=(t,f)=>{const a=Ask.parse(t);let c=false,r=null;try{r=a.sparql?q(a.sparql):null;c=f(a,r,r?r.rows.map(x=>Graph.name(x["?body"])):[])}catch(e){}ok("“"+t+"”",!!c,a?`${a.read||a.system||a.body} ${r?r.rows.length+" rows "+r.rows.slice(0,3).map(x=>Graph.name(x["?body"])).join(", "):""}${a.ignored?.length?" | ignored "+a.ignored:""}`:"not understood")};
+askB("solar system",(a,r)=>a.system===Graph.starIri[0]&&r.rows.length===19);
+askB("moons of Saturn",(a,r)=>a.system==="os:body-Saturn"&&r.rows.length===292);
+askB("how many moons does Jupiter have?",(a,r)=>a.system==="os:body-Jupiter"&&r.rows.length===115);
+askB("Saturn",a=>a.body==="os:body-Saturn");
+askB("Titan",a=>a.body==="os:body-Titan");
+askB("planets of Tau Ceti",(a,r)=>a.system===Graph.starIri[S.name.indexOf("τ Ceti")]&&r.rows.length>=1);
+askB("Proxima Centauri system",(a,r,n)=>n.includes("Proxima Cen b"));
+askB("what planets are around 55 Cancri",(a,r,n)=>a.system&&n.length>=1);
+askB("proxima centauri b",a=>Graph.bodies.get(a.body).name==="Proxima Cen b");
+askB("rocky planets in the habitable zone",(a,r,n)=>n.includes("Earth")&&n.includes("Proxima Cen b")&&!a.ignored.length);
+askB("nearest planets",(a,r)=>r.rows.length===500);
+askB("largest moons",(a,r,n)=>n[0]==="Ganymede"&&n[1]==="Titan");
+askB("dwarf planets",(a,r)=>r.rows.length===5);
+askB("planets within 15 light years",(a,r)=>r.rows.length>8&&r.rows.every(x=>x["?ly"]<15));
+askB("how many planets",(a,r)=>a.count&&r.rows[0]["?bodies"]===DATA.planets.length+8);
+askB("planets discovered in 2020",(a,r)=>r.rows.length>5&&r.rows.every(x=>x["?year"]===2020));
+ok("star questions still go to stars",["nearest sun-like stars with planets","stars with planets","Atlas","tau ceti"].every(t=>{const a=Ask.parse(t);return a&&!a.system&&!a.body&&!a.bodies}));
+ok("Jupiter and Eris are where NASA JPL says they were",dist(System.place(B("Jupiter"),2461405),[-3.983693,3.548290,.0743904])<.01&&dist(System.place(B("Eris"),2461405),[85.03856,39.77371,-17.15856])<.02);

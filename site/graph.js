@@ -31,7 +31,17 @@ const Graph = (() => {
   cls("NakedEyeStar", "Naked-eye star", "Star", { text: "Magnitude 6.5 or brighter, so visible without a telescope from a very dark place.", wiki: "Naked_eye" });
   cls("Event", "Event or remnant", null, { text: "How a star's life ends, and what it leaves behind." });
   for (const [k, v] of Object.entries(O.events)) cls(k, v.name, "Event", v);
-  cls("Planet", "Planet", null, { text: "A planet orbiting another star.", wiki: "Exoplanet" });
+  cls("Body", "Planet, moon or small body", null, { text: "Something that orbits a star or a planet.", wiki: "Astronomical_object" });
+  cls("Planet", "Planet", "Body", { text: "A large world that orbits a star. This includes the eight planets of our Solar System.", wiki: "Planet" });
+  cls("RockyPlanet", "Rocky-size planet", "Planet", { text: "Small enough that it is probably made of rock, like Earth or Mars.", rule: "Radius below 1.6 Earths", wiki: "Terrestrial_planet" });
+  cls("MiniNeptune", "Super-Earth or mini-Neptune", "Planet", { text: "Bigger than Earth and smaller than Neptune. Nothing like it orbits the Sun, although it is common around other stars.", rule: "Radius from 1.6 to 3.5 Earths", wiki: "Mini-Neptune" });
+  cls("NeptuneSize", "Neptune-size planet", "Planet", { text: "Similar in size to Uranus and Neptune.", rule: "Radius from 3.5 to 8 Earths", wiki: "Ice_giant" });
+  cls("GiantPlanet", "Giant planet", "Planet", { text: "Similar in size to Jupiter and Saturn, and mostly gas.", rule: "Radius of 8 Earths or more", wiki: "Gas_giant" });
+  cls("TemperatePlanet", "Planet where liquid water is possible", "Planet", { text: "Its average distance from the star would allow liquid water, if it has a rocky surface and suitable air. It says nothing about life.", rule: "Average distance inside the zone worked out from the star's light and temperature", wiki: "Habitable_zone" });
+  cls("DwarfPlanet", "Dwarf planet", "Body", { text: "Round, and orbits the Sun, but shares its path with other bodies.", wiki: "Dwarf_planet" });
+  cls("Moon", "Moon", "Body", { text: "Orbits a planet or dwarf planet.", wiki: "Natural_satellite" });
+  cls("Asteroid", "Asteroid", "Body", { text: "A rocky body too small to be a dwarf planet. O-Star holds only a few well-known ones.", wiki: "Asteroid" });
+  cls("Comet", "Comet", "Body", { text: "An icy body that grows a tail near the Sun. O-Star holds only two well-known ones.", wiki: "Comet" });
   cls("Constellation", "Constellation", null, { text: "One of the 88 official regions of the sky.", wiki: "Constellation" });
   cls("SpectralClass", "Spectral class", null, { text: "Sorts stars by the lines in their light, which mostly depend on temperature.", wiki: "Stellar_classification" });
   for (const group of [O.stages, O.events, O.types]) for (const [k, v] of Object.entries(group)) for (const b of v.becomes) add("os:" + k, "os:becomes", "os:" + b);
@@ -65,12 +75,32 @@ const Graph = (() => {
   }
   const companions = [];
   for (const g of DATA.companions) for (const a of g) for (const b of g) if (a !== b) { add(starIri[a], "os:companion", starIri[b]); (companions[a] ||= []).push(b); }
-  const planetsOf = [];
-  for (const p of DATA.planets) {
-    const [i, name, mass, rad, days, year, how] = p, id = "os:planet-" + slug(name);
-    (planetsOf[i] ||= []).push(p);
-    add(starIri[i], "os:hasPlanet", id); add(id, A, "os:Planet"); add(id, LABEL, name); add(id, "os:massEarth", mass); add(id, "os:radiusEarth", rad); add(id, "os:orbitDays", days); add(id, "os:discoveredIn", year); add(id, "os:discoveryMethod", how);
-  }
+  // Where a planet could have liquid water, in Earth-Sun distances (Kopparapu and others, 2013)
+  const zone = i => {
+    const T = S.temp[i], L = S.lum[i]; if (!L || T < 2600 || T > 7200 || !["MainSequence", "Subgiant"].includes(S.stage[i])) return null; const t = T - 5780;
+    return [[1.107, 1.332e-4, 1.58e-8, -8.308e-12, -1.931e-15], [.356, 6.171e-5, 1.698e-9, -3.198e-12, -5.575e-16]].map(c => Math.sqrt(L / c.reduce((s, x, n) => s + x * t ** n, 0)));
+  };
+  // Planets, moons and small bodies. a is in Earth-Sun distances around a star, and in km around a planet
+  const planetsOf = [], bodies = new Map(), around = new Map(), EARTH = 6371.0084, KIND = { planet: "Planet", "dwarf planet": "DwarfPlanet", moon: "Moon", asteroid: "Asteroid", comet: "Comet" };
+  const body = b => {
+    const id = b.iri, r = b.re, host = index.get(b.host); bodies.set(id, b); push(around, b.host, b);
+    add(id, A, "os:Body"); add(id, A, "os:" + KIND[b.kind]); add(id, LABEL, b.name); add(id, "os:kind", b.kind); add(id, "os:orbits", b.host);
+    add(b.host, b.kind === "planet" ? "os:hasPlanet" : b.kind === "moon" ? "os:hasMoon" : "os:hasSmallBody", id);
+    if (b.kind === "planet") {
+      if (r) add(id, A, "os:" + (b.size = r < 1.6 ? "RockyPlanet" : r < 3.5 ? "MiniNeptune" : r < 8 ? "NeptuneSize" : "GiantPlanet"));
+      const z = zone(host); if (z && b.a >= z[0] && b.a <= z[1]) { b.temperate = true; add(id, A, "os:TemperatePlanet"); }
+    }
+    add(id, b.kind === "moon" ? "os:distanceKm" : "os:distanceAu", b.a); add(id, "os:eccentricity", b.e); add(id, "os:orbitDays", b.days); add(id, "os:massEarth", b.me); add(id, "os:radiusEarth", r); add(id, "os:discoveredIn", b.year); add(id, "os:discoveryMethod", b.how);
+  };
+  const turnOf = t => { let h = 7; for (const c of t) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h % 360; };
+  DATA.planets.forEach(p => {
+    const [i, name, me, re, days, year, how, a, e, eqt, f] = p, id = "os:planet-" + slug(name); (planetsOf[i] ||= []).push(id);
+    const heavy = Math.min(20, Math.max(.1, (S.lum[i] || 1) ** (1 / 3.5))), A1 = a || (heavy * (days / 365.25) ** 2) ** (1 / 3), days1 = days || 365.25 * Math.sqrt(A1 ** 3 / heavy);   // when the star's mass isn't recorded
+    body({ iri: id, name, kind: "planet", host: starIri[i], me, re, days: +days1.toPrecision(7), year, how, a: +A1.toPrecision(5), e, eqt, aGuess: f & 1 || !a, daysGuess: f & 16 || !days, reGuess: f & 2, meLeast: f & 4, doubt: f & 8, i: 0, node: 0, w: turnOf(name), M: turnOf(name + "M"), epoch: 2451545 });
+  });
+  for (const x of DATA.solar) body({ iri: "os:body-" + slug(x.name), name: x.name, kind: x.kind, host: x.of === "Sun" ? starIri[0] : "os:body-" + slug(x.of), of: x.of, me: x.mass, re: x.km && +(x.km / EARTH).toPrecision(4), km: x.km, days: +x.days.toPrecision(7), year: x.found, a: x.a, e: x.e, i: x.i, node: x.node, w: x.w, M: x.M, epoch: x.epoch });
+  planetsOf[0] = around.get(starIri[0]).filter(b => b.kind === "planet").map(b => b.iri); add(starIri[0], A, "os:PlanetHost");
+  for (const l of around.values()) l.sort((a, b) => a.a - b.a);
 
   // ---------- SPARQL ----------
   const PREFIX = { "http://www.w3.org/1999/02/22-rdf-syntax-ns#": "rdf:", "http://www.w3.org/2000/01/rdf-schema#": "rdfs:", "http://www.w3.org/2002/07/owl#": "owl:", "https://dramatizer.dev/O-Star/#": "os:" };
@@ -218,5 +248,5 @@ const Graph = (() => {
   }
   const get = (s, p) => out.get(p)?.get(s) || EMPTY, from = (o, p) => into.get(p)?.get(o) || EMPTY;
   const name = x => typeof x === "string" ? get(x, LABEL)[0] ?? x : x;
-  return { query, parse, get, from, name, index, starIri, kind, companions, planetsOf, CLASSES, conIri, get size() { return triples; }, preds: () => [...out.keys()], N };
+  return { query, parse, get, from, name, index, starIri, kind, companions, planetsOf, bodies, around, zone, CLASSES, conIri, get size() { return triples; }, preds: () => [...out.keys()], N };
 })();

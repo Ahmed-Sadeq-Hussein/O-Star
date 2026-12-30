@@ -58,8 +58,12 @@ planets = {}
 for p in csv.DictReader(open(SRC/"planets.csv", encoding="utf-8")):
     keys = {k for k in ((p["hip_name"] or "").replace("HIP ", "hip"), (p["hd_name"] or "").replace("HD ", "hd")) if k}
     keys = {re.sub(r"\s*[A-Z]$", "", k) for k in keys}
-    num = lambda k: round(float(p[k]), 3) if p[k] else None
-    rec = [p["pl_name"], num("pl_bmasse"), num("pl_rade"), num("pl_orbper"), int(p["disc_year"]), p["discoverymethod"]]
+    num = lambda k: float(f"{float(p[k]):.6g}") if p[k] else None
+    a, days = num("pl_orbsmax"), num("pl_orbper"); worked_out = late = 0
+    if not a and days and num("st_mass"): a, worked_out = float(f"{(num('st_mass')*(days/365.25)**2)**(1/3):.4g}"), 1          # Kepler's third law
+    if a and not days and num("st_mass"): late, days = 16, float(f"{365.25*math.sqrt(a**3/num('st_mass')):.4g}")
+    flags = worked_out + late + 2*(p["rade_calculated"] == "1") + 4*(p["pl_bmassprov"] == "Msini") + 8*(p["pl_controv_flag"] == "1")
+    rec = [p["pl_name"], num("pl_bmasse"), num("pl_rade"), days, int(p["disc_year"]), p["discoverymethod"], a, num("pl_orbeccen"), num("pl_eqt"), flags]
     for k in keys: planets.setdefault(k, []).append(rec)
 
 rows = []; P = []; taken = set(); inferred = fixed = 0
@@ -119,10 +123,10 @@ conq = {k: q[fold(v)] for k, v in cons.items() if fold(v) in q}
 print("constellations without a Wikidata id:", [v for k, v in cons.items() if k not in conq])
 lines = [[f["id"], [[[round(a % 360, 2), round(b, 2)] for a, b in seg] for seg in f["geometry"]["coordinates"]]] for f in json.loads((SRC/"lines.json").read_text(encoding="utf-8"))["features"]]
 cols = ["id","name","hip","hd","ra","dec","dist","mag","abs","sp","cls","stage","basis","temp","lum","rad","con","_","var"]
-data = {"built": (SRC/"planets-date.txt").read_text().strip(), "onto": onto, "cons": cons, "conq": conq, "lines": lines,
-        "stars": {c: [x[j] for x in rows] for j, c in enumerate(cols) if c != "_"}, "companions": comp, "planets": P}
+data = {"built": (SRC/"planets-date.txt").read_text().strip(), "onto": onto, "cons": cons, "gen": {k: names[k]["gen"] for k in cons}, "conq": conq, "lines": lines,
+        "stars": {c: [x[j] for x in rows] for j, c in enumerate(cols) if c != "_"}, "companions": comp, "planets": P, "solar": json.loads((SRC/"solar.json").read_text(encoding="utf-8"))}
 (OUT/"data.js").write_text("const DATA="+json.dumps(data, ensure_ascii=False, separators=(",", ":"))+";\n", encoding="utf-8")
-print(len(rows), "stars,", len(P), "planets,", len(comp), "multiple systems,", inferred, "stages estimated,", fixed, "wrong star types corrected,", round((OUT/"data.js").stat().st_size/1e6, 2), "MB")
+print(len(rows), "stars,", len(P), "planets,", len(data["solar"]), "Solar System bodies,", len(comp), "multiple systems,", inferred, "stages estimated,", fixed, "wrong star types corrected,", round((OUT/"data.js").stat().st_size/1e6, 2), "MB")
 if __name__ == "__main__":
     import collections
     print(collections.Counter(x[11] for x in rows)); print(collections.Counter(x[10] for x in rows))

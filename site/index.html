@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>O-Star</title>
-<meta name="description" content="Ask about 12,166 real stars. O-Star turns plain English into SPARQL, queries a knowledge graph and shows the answer on the sky.">
+<meta name="description" content="Ask about 12,166 real stars and their planets. O-Star turns plain English into SPARQL, queries a knowledge graph and shows the answer on the sky.">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://commons.wikimedia.org https://upload.wikimedia.org https://thumb.wikimedia.org; connect-src https://query.wikidata.org https://www.wikidata.org; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230d1626'/%3E%3Cpath d='M16 3l2.6 10.4L29 16l-10.4 2.6L16 29l-2.6-10.4L3 16l10.4-2.6z' fill='%239fc0ff'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="style.css">
@@ -32,10 +32,15 @@
         <button role="tab" id="t-sky" aria-controls="plate" data-view="sky" aria-selected="true">Sky</button>
         <button role="tab" id="t-hr" aria-controls="plate" data-view="hr" aria-selected="false" tabindex="-1">Star types</button>
         <button role="tab" id="t-space" aria-controls="plate" data-view="space" aria-selected="false" tabindex="-1">3D space</button>
+        <button role="tab" id="t-system" aria-controls="orbit" data-view="system" aria-selected="false" tabindex="-1">System</button>
         <button role="tab" id="t-graph" aria-controls="web" data-view="graph" aria-selected="false" tabindex="-1">Graph</button>
       </div>
       <div class="zoom" id="zoom"><button type="button" data-z="1.35" aria-label="Zoom in">+</button><button type="button" data-z="0.74" aria-label="Zoom out">−</button></div>
       <div id="plate" class="plate" role="tabpanel" aria-labelledby="t-sky"><canvas aria-hidden="true"></canvas><canvas tabindex="0" role="img" aria-label="Map of the stars. Arrow keys turn it, plus and minus zoom. Every matching star is also listed in the answer table."></canvas></div>
+      <div id="orbit" class="plate" role="tabpanel" aria-labelledby="t-system" hidden><canvas aria-hidden="true"></canvas><canvas tabindex="0" role="img" aria-label="Orbits around the chosen star or planet. Arrow keys turn the view, plus and minus zoom. Every body is also listed in the answer table."></canvas>
+        <p class="crumb" id="crumb"></p><div class="empty" id="empty"></div>
+        <div class="motion"><button type="button" id="play">Pause</button><button type="button" id="spread" aria-pressed="false">True distances</button><span id="clock"></span></div><p class="caption" id="caption"></p>
+      </div>
       <div id="web" class="web" role="tabpanel" aria-labelledby="t-graph" hidden></div>
     </section>
     <section class="answer" id="results" tabindex="-1" aria-label="Answer">
@@ -52,9 +57,9 @@
 </main>
 
 <footer>
-  <p>Star data: <a href="https://codeberg.org/astronexus/hyg" rel="noopener">HYG database</a> by David Nash (<a href="https://creativecommons.org/licenses/by-sa/4.0/" rel="noopener">CC BY-SA 4.0</a>), adapted. The graph is shared under the same licence. Planets: <a href="https://exoplanetarchive.ipac.caltech.edu/" rel="noopener">NASA Exoplanet Archive</a>, copied <span id="built"></span>. Constellation lines: <a href="https://github.com/ofrohn/d3-celestial" rel="noopener">d3-celestial</a> by Olaf Frohn (<a href="d3-celestial-license.txt">BSD licence</a>). Live facts: <a href="https://www.wikidata.org/" rel="noopener">Wikidata</a> (CC0).</p>
-  <p>Temperature, size and total light are estimates worked out from each star’s spectral type, colour and brightness. In the star types view, points are nudged sideways slightly so they don’t hide each other. Live lookups send the star’s name or number to Wikidata.</p>
+  <p>Star data: <a href="https://codeberg.org/astronexus/hyg" rel="noopener">HYG database</a> by David Nash (<a href="https://creativecommons.org/licenses/by-sa/4.0/" rel="noopener">CC BY-SA 4.0</a>), adapted. The graph is shared under the same licence. Planets: <a href="https://exoplanetarchive.ipac.caltech.edu/" rel="noopener">NASA Exoplanet Archive</a>. Solar System: <a href="https://ssd.jpl.nasa.gov/" rel="noopener">NASA JPL</a>. Both copied <span id="built"></span>. Constellation lines: <a href="https://github.com/ofrohn/d3-celestial" rel="noopener">d3-celestial</a> by Olaf Frohn (<a href="d3-celestial-license.txt">BSD licence</a>). Live facts: <a href="https://www.wikidata.org/" rel="noopener">Wikidata</a> (CC0).</p>
+  <p>Temperature, size and total light are estimates worked out from each star’s spectral type, colour and brightness. In the star types view, points are nudged sideways slightly so they don’t hide each other. Live lookups send the name or number of the star or planet to Wikidata.</p>
 </footer>
-<script src="data.js"></script><script src="graph.js"></script><script src="ask.js"></script><script src="view.js"></script><script src="live.js"></script><script src="app.js"></script>
+<script src="data.js"></script><script src="graph.js"></script><script src="ask.js"></script><script src="view.js"></script><script src="system.js"></script><script src="live.js"></script><script src="app.js"></script>
 </body>
 </html>
