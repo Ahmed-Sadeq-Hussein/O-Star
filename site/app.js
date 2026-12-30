@@ -114,7 +114,7 @@ function liveBits(f) {
     el("p", { className: "small" }, ...[f.article && ["Wikipedia", f.article], ["Wikidata", "https://www.wikidata.org/wiki/" + f.id], f.image && ["Picture and credit", f.image.page]].filter(Boolean).flatMap(([t, h], n) => [n ? " · " : "", el("a", { href: h, target: "_blank", rel: "noopener noreferrer" }, t)]))];
 }
 async function liveCard(id) {
-  const c = $("#card"); focus = "wd:" + id; View.choose(-1); c.replaceChildren(el("h2", {}, "Looking it up…"));
+  const c = $("#card"); focus = "wd:" + id; if (view === "system") setView("sky"); View.choose(-1); c.replaceChildren(el("h2", {}, "Looking it up…"));
   try { const f = await Live.facts(id); if (focus !== "wd:" + id) return; c.replaceChildren(el("h2", {}, f.name || id), el("p", { className: "small" }, "From Wikidata, live. Not in O-Star’s graph."), ...liveBits(f)); } catch (e) { c.replaceChildren(el("h2", {}, "No answer"), el("p", {}, e.message)); }
 }
 const median = a => a.length ? a.sort((x, y) => x - y)[a.length >> 1] : null;
