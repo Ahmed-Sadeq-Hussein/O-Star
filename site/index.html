@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>O-Star</title>
+<meta name="description" content="Ask about 12,166 real stars. O-Star turns plain English into SPARQL, queries a knowledge graph and shows the answer on the sky.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://commons.wikimedia.org https://upload.wikimedia.org https://thumb.wikimedia.org; connect-src https://query.wikidata.org https://www.wikidata.org; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230d1626'/%3E%3Cpath d='M16 3l2.6 10.4L29 16l-10.4 2.6L16 29l-2.6-10.4L3 16l10.4-2.6z' fill='%239fc0ff'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#results">Skip to the answer</a>
+<header class="top">
+  <h1><a href="./">O-Star</a></h1>
+  <form id="ask" role="search">
+    <label for="q">Ask about the stars</label>
+    <div class="ask__row"><input id="q" type="search" autocomplete="off" spellcheck="false" enterkeyhint="search" placeholder="red giants within 100 light years"><button type="submit">Ask</button></div>
+  </form>
+  <fieldset class="source"><legend>Search in</legend>
+    <label><input type="radio" name="src" value="graph" checked> O-Star’s graph</label>
+    <label><input type="radio" name="src" value="live"> Wikidata, live</label>
+  </fieldset>
+</header>
+
+<nav class="types" id="types" aria-label="Star types"></nav>
+
+<main>
+  <div class="left">
+    <section class="stage" aria-label="Star views">
+      <div class="tabs" role="tablist" aria-label="View">
+        <button role="tab" id="t-sky" aria-controls="plate" data-view="sky" aria-selected="true">Sky</button>
+        <button role="tab" id="t-hr" aria-controls="plate" data-view="hr" aria-selected="false" tabindex="-1">Star types</button>
+        <button role="tab" id="t-space" aria-controls="plate" data-view="space" aria-selected="false" tabindex="-1">3D space</button>
+        <button role="tab" id="t-graph" aria-controls="web" data-view="graph" aria-selected="false" tabindex="-1">Graph</button>
+      </div>
+      <div class="zoom" id="zoom"><button type="button" data-z="1.35" aria-label="Zoom in">+</button><button type="button" data-z="0.74" aria-label="Zoom out">−</button></div>
+      <div id="plate" class="plate" role="tabpanel" aria-labelledby="t-sky"><canvas aria-hidden="true"></canvas><canvas tabindex="0" role="img" aria-label="Map of the stars. Arrow keys turn it, plus and minus zoom. Every matching star is also listed in the answer table."></canvas></div>
+      <div id="web" class="web" role="tabpanel" aria-labelledby="t-graph" hidden></div>
+    </section>
+    <section class="answer" id="results" tabindex="-1" aria-label="Answer">
+      <p class="answer__say" id="say" role="status"></p>
+      <p class="answer__note" id="note"></p>
+      <div id="table"></div>
+      <details id="sparql"><summary>See or edit the SPARQL</summary>
+        <label for="code">Query</label><textarea id="code" rows="10" spellcheck="false"></textarea>
+        <div class="row"><button type="button" id="run">Run query</button><span id="where"></span></div>
+      </details>
+    </section>
+  </div>
+  <aside class="card" id="card" aria-label="Details"></aside>
+</main>
+
+<footer>
+  <p>Star data: <a href="https://codeberg.org/astronexus/hyg" rel="noopener">HYG database</a> by David Nash (<a href="https://creativecommons.org/licenses/by-sa/4.0/" rel="noopener">CC BY-SA 4.0</a>), adapted. The graph is shared under the same licence. Planets: <a href="https://exoplanetarchive.ipac.caltech.edu/" rel="noopener">NASA Exoplanet Archive</a>, copied <span id="built"></span>. Constellation lines: <a href="https://github.com/ofrohn/d3-celestial" rel="noopener">d3-celestial</a> by Olaf Frohn (<a href="d3-celestial-license.txt">BSD licence</a>). Live facts: <a href="https://www.wikidata.org/" rel="noopener">Wikidata</a> (CC0).</p>
+  <p>Temperature, size and total light are estimates worked out from each star’s spectral type, colour and brightness. In the star types view, points are nudged sideways slightly so they don’t hide each other. Live lookups send the star’s name or number to Wikidata.</p>
+</footer>
+<script src="data.js"></script><script src="graph.js"></script><script src="ask.js"></script><script src="view.js"></script><script src="live.js"></script><script src="app.js"></script>
+</body>
+</html>
