@@ -20,7 +20,7 @@ This is a rebuild of a five-person student project that connected an ontology an
 ## Run it
     python -X utf8 get_systems.py  # optional: copy fresh planet and moon data from NASA
     python -X utf8 build.py        # rebuild site/data.js (downloads the 34 MB star catalogue once)
-    python -X utf8 test.py         # run the checks in headless Edge or Chrome
+    python -X utf8 test.py         # run the checks in headless Edge or Chrome (GitHub does this on every push)
     python -m http.server 8768 --directory site
 
 ## Limits
